@@ -4,7 +4,7 @@ This file lives only on the `fork` branch of lunelson/herdr-app. Never commit it
 
 ## What the fork is
 
-A machine running the fork has a Herdr.app built from this checkout's `fork` branch instead of an official release. It's built with `scripts/install-macos` and moved to `/Applications` (see Building), so it's signed ad hoc, and `~/.local/bin/herdr-app` points at it. It reports the version of the upstream code it is based on. Builds from source never check for or install updates (`src/update.rs`: only release builds set `HERDR_APP_RELEASE`), wherever the bundle lives.
+A machine running the fork has a Herdr.app built from this checkout's `fork` branch instead of an official release. It's built with `scripts/install-macos` and moved to `/Applications` (see Building), signed with the local `Herdr Local Dev` code-signing certificate in the login keychain when present (`Authority=Herdr Local Dev`; falls back to ad hoc), and `~/.local/bin/herdr-app` points at it. Signing with a persistent local certificate keeps macOS TCC permissions (Full Disk Access, folder grants) valid across fork rebuilds. It reports the version of the upstream code it is based on. Builds from source never check for or install updates (`src/update.rs`: only release builds set `HERDR_APP_RELEASE`), wherever the bundle lives.
 
 It's paired with a fork build of herdr-core from the sibling checkout `../herdr-core` (branch `fork`; see its `FORK.md`). Some patches need both halves.
 
@@ -24,9 +24,10 @@ Remotes: `origin` is lunelson/herdr-app, `upstream` is herdrdev/herdr-app. Every
 
 | Patch | Upstream | Status |
 |---|---|---|
-| `fix: tell the core the theme's palette so programs see its colors (#827)`: display facts sent to the core include the theme's 16 ANSI colors, so programs asking for them (OSC 4, e.g. Pi's default theme) get the theme's colors. Needs the core patch in `../herdr-core`. | issue [herdrdev/herdr-app#827](https://github.com/herdrdev/herdr-app/issues/827); PR [herdrdev/herdr-app#1420](https://github.com/herdrdev/herdr-app/pull/1420) (`fix/display-palette`) | draft PR opened 2026-11-24 |
+| `fix: tell the core the theme's palette so programs see its colors (#827)`: display facts sent to the core include the theme's 16 ANSI colors, so programs asking for them (OSC 4, e.g. Pi's default theme) get the theme's colors. Needs the core patch in `../herdr-core`. | issue [herdrdev/herdr-app#827](https://github.com/herdrdev/herdr-app/issues/827); PR [herdrdev/herdr-app#1420](https://github.com/herdrdev/herdr-app/pull/1420) (`fix/display-palette`) | PR opened 2026-11-24 |
 | `feat: layout blocks can fit their content with size {"fit": true}`: a third layout size, so a block in a row (column) takes its content's width (height); used by herdr-mods' `ln-main` tab bar. App only. | none yet; it grows the app's core (layout documents), so it needs Can's go before a PR (`AGENTS.md`) | on `fork` only |
 | `feat: toggle connected machines visibility in sidebar and picker`: a server-icon toggle in the `Spaces` header flips persisted `shared("machines.hidden")`, hiding remote machines from `spaces` (and its fallback git polling), `agents` (and `agent.next`/`prev`), `picker`, and `workspace-status`. App mods only. | none yet | on `fork` only |
+| `feat(macos): sign local fork builds with Herdr Local Dev certificate`: `scripts/install-macos` signs with the `Herdr Local Dev` identity (falling back to `-`), keeping macOS TCC permissions stable across rebuilds. Paired with the core signing patch in `../herdr-core`. | none (fork-only) | on `fork` only |
 
 Update this table when a patch is added, lands upstream, or is dropped.
 
@@ -34,7 +35,7 @@ Update this table when a patch is added, lands upstream, or is dropped.
 
 1. Clone lunelson/herdr-app and lunelson/herdr-core side by side, add `upstream` remotes (herdrdev/…), and check out `fork` in both.
 2. Create `AGENTS.local.md` in each checkout (gitignored) with a line saying to read `FORK.md`, plus anything specific to that machine.
-3. Install Zig 0.16 (see Building).
+3. Install Zig 0.16 (see Building), and create a self-signed Code Signing certificate named `Herdr Local Dev` in `~/Library/Keychains/login.keychain-db` (with `-T /usr/bin/codesign` so builds don't prompt) so TCC grants survive rebuilds.
 4. Install the core first (`../herdr-core/FORK.md`), then the app (Building). Remove any official Herdr.app first (Keep only one Herdr.app).
 5. Verify (below).
 
@@ -73,7 +74,7 @@ Also rebase PR branches on `upstream/master` and push them (`git push --force-wi
 ## Verify after a reinstall
 
 - `herdr-app --version` reports the upstream version the fork is now based on, and `pgrep -lf Herdr.app` shows it running from `/Applications/Herdr.app`.
-- `codesign -dv /Applications/Herdr.app` and `codesign -dv "$(readlink -f ~/.local/bin/hc)"` both say `Signature=adhoc`: the app and core forks are in place, not official builds.
+- `codesign -dvv /Applications/Herdr.app` and `codesign -dvv "$(readlink -f ~/.local/bin/hc)"` both say `Authority=Herdr Local Dev` (and `codesign -d -r -` shows `certificate leaf = H"..."`, not `cdhash`): the app and core forks are in place, not official builds.
 - `lsregister -dump | rg '^path:.*/Herdr\.app'` lists only `/Applications/Herdr.app`.
 - The palette patch works: Pi with its default theme shows the Herdr theme's colors.
 - The personal mods still load on the new version: `just check` in `../herdr-mods`, then `herdr-app status` shows no errors.
