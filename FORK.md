@@ -14,7 +14,7 @@ While on the fork, don't keep an official copy of the app on the machine. Both c
 
 ## Branches
 
-- `fork`: `upstream/master` plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto `upstream/master` by naming that explicitly. Only local builds run from it. Never open a PR from it.
+- `fork`: `upstream/master` plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto `upstream/master` by naming that explicitly. The primary Mac builds it for both Macs. Never open a PR from it.
 - PR branches (e.g. `fix/display-palette`): cut from `upstream/master`, carrying one patch each. Upstream work happens on branches like these, never on `fork`.
 - `master`: tracks upstream; keep it untouched.
 
@@ -28,8 +28,15 @@ Remotes: `origin` is lunelson/herdr-app, `upstream` is herdrdev/herdr-app. Every
 | `feat: layout blocks can fit their content with size {"fit": true}`: a third layout size, so a block in a row (column) takes its content's width (height); used by herdr-mods' `ln-main` tab bar. App only. | none yet; it grows the app's core (layout documents), so it needs Can's go before a PR (`AGENTS.md`) | on `fork` only |
 | `feat: toggle connected machines visibility in sidebar and picker`: a server-icon toggle in the `Spaces` header flips persisted `shared("machines.hidden")`, hiding remote machines from `spaces` (and its fallback git polling), `agents` (and `agent.next`/`prev`), `picker`, and `workspace-status`. App mods only. | none yet | on `fork` only |
 | `feat(macos): sign local fork builds with Herdr Local Dev certificate`: `scripts/install-macos` signs with the `Herdr Local Dev` identity (falling back to `-`), keeping macOS TCC permissions stable across rebuilds. Paired with the core signing patch in `../herdr-core`. | none (fork-only) | on `fork` only |
+| `build(macos): support paired fork installs` | fork only | Pass `--stage /absolute/path/Herdr.app` to `scripts/install-macos` to bundle and sign the packaged binary without Cargo, registration or CLI relinking. |
 
 Update this table when a patch is added, lands upstream, or is dropped.
+
+## Paired builds
+
+For binary installs use [lunelson/herdr-builds](https://github.com/lunelson/herdr-builds) (private). The primary Mac maintains both `fork` branches. After rebasing, testing and pushing both, run `./herdr-builds/herdr-publish` from their parent directory. Publishing leaves the running app and core alone. The local reinstall steps below are only for updating the primary Mac itself.
+
+On a receiving Apple Silicon Mac, use `herdr-upgrade` for the latest pair or `herdr-upgrade <fork-tag>` for an older pair. No source checkouts are needed. This restarts the core, so ask the owner before running it. Reopen the app afterwards. Keep only the fork app installed and use the same local signing identity on each successive install on that Mac. The installed manifest is in `~/.local/share/herdr-core/fork.json`.
 
 ## Setting up a new machine
 
