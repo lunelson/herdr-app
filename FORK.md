@@ -14,7 +14,7 @@ While on the fork, don't keep an official copy of the app on the machine. Both c
 
 ## Branches
 
-- `fork`: `upstream/master` plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto `upstream/master` by naming that explicitly. The primary Mac builds it for both Macs. Never open a PR from it.
+- `fork`: the latest upstream release tag plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto a release tag (`v*`) by naming it explicitly, never onto `upstream/master`, so every build sits on code upstream released. Until the first release after v0.1.21 it still sits on an untagged `upstream/master` commit (`v0.1.21-20-g3b155aa`). The primary Mac builds it for both Macs. Never open a PR from it.
 - PR branches (e.g. `fix/display-palette`): cut from `upstream/master`, carrying one patch each. Upstream work happens on branches like these, never on `fork`.
 - `master`: tracks upstream; keep it untouched.
 
@@ -62,21 +62,26 @@ ln -sfn /Applications/Herdr.app/Contents/MacOS/Herdr ~/.local/bin/herdr-app
 
 ## Updating `fork` when upstream moves
 
-Update both forks in one go, core first, so the app never runs against a core without its half of a patch. To see what's new upstream, run in each checkout:
+Move `fork` only when upstream tags a release; commits on `upstream/master` past the latest tag wait for the next one. The app and the core are versioned and released separately: each fork moves to its own repository's newest tag, the pair an official install also ends up with. Update both forks in one go, core first, so the app never runs against a core without its half of a patch. To see whether there's a new release, run in each checkout:
 
 ```sh
-git fetch upstream && git log --oneline fork..upstream/master
+git fetch upstream --tags
+tag=$(git describe --tags --abbrev=0 --match 'v*' upstream/master)
+git log --oneline "$(git merge-base fork upstream/master)..$tag"   # empty: nothing to move to
 ```
 
-1. If herdr-core's upstream moved, update the core fork first (`../herdr-core/FORK.md`). That restarts the user's real core; ask first.
-2. `git switch fork && git rebase upstream/master`
-3. If a carried patch has landed upstream, it was squash-merged, so it won't match: the rebase stops with conflicts or empty commits. Drop the carried commit (`git rebase --skip`, or `git rebase -i` and delete it) and update the table above.
-4. Run `just test` (what CI runs). If `just` can't run, run its two lines directly: the `bun test scripts/…` list and `cargo test --locked`.
-5. Reinstall (see Building), then quit Herdr and reopen `/Applications/Herdr.app`. Ask the user before quitting their app.
-6. Verify (below).
-7. `git push --force-with-lease origin fork`. After a rebase, `fork` and `origin/fork` have diverged on purpose: don't `git pull`, which would merge the old history back in. On another machine, take the pushed branch with `git fetch origin && git reset --hard origin/fork` (only when that machine's `fork` has no commits of its own).
+1. If herdr-core has a new release, update the core fork first (`../herdr-core/FORK.md`). That restarts the user's real core; ask first.
+2. `git switch fork && git rebase --onto "$tag" "$(git merge-base fork upstream/master)"`. The `--onto` form is right whether the old base is behind the tag or ahead of it; a plain `git rebase "$tag"` from a base ahead of the tag would replay untagged upstream commits as fork commits.
+3. Carried patches are written on PR branches cut from `upstream/master`, which can be ahead of the tag. When a patch conflicts with upstream code the tag doesn't have yet, resolve on the release's side and keep only the patch's own change. The next tag brings that code back, so the same spots can conflict again the other way: the patch's PR branch shows its `upstream/master` shape.
+4. If a carried patch has landed upstream, it was squash-merged, so it won't match: the rebase stops with conflicts or empty commits. Drop the carried commit (`git rebase --skip`, or `git rebase -i` and delete it) and update the table above.
+5. Run `just test` (what CI runs). If `just` can't run, run its two lines directly: the `bun test scripts/…` list and `cargo test --locked`. Known failures that aren't the rebase's doing: `herdr-shell`'s `tests::render::a_readonly_script_editor_remains_selectable` fails on the primary Mac on `fork` as of 2026-12-18 (its simulated `ctrl-c` copies nothing), and with `tag.gpgSign=true` in git config the two `dependencies::tests` that run `git tag v1` fail with `no tag message?` (run them with `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=tag.gpgSign GIT_CONFIG_VALUE_0=false`).
+6. Reinstall (see Building), then quit Herdr and reopen `/Applications/Herdr.app`. Ask the user before quitting their app.
+7. Verify (below).
+8. `git push --force-with-lease origin fork`. After a rebase, `fork` and `origin/fork` have diverged on purpose: don't `git pull`, which would merge the old history back in. On another machine, take the pushed branch with `git fetch origin && git reset --hard origin/fork` (only when that machine's `fork` has no commits of its own).
 
-Also rebase PR branches on `upstream/master` and push them (`git push --force-with-lease origin <branch>`).
+To carry an upstream fix before it is released, cherry-pick it onto `fork` (`git cherry-pick -x <sha>`) and add it to the table above as a carried patch; the rebase onto the release that includes it drops it as empty.
+
+PR branches stay on `upstream/master`: rebase them there and push them (`git push --force-with-lease origin <branch>`).
 
 ## Verify after a reinstall
 
