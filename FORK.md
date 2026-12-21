@@ -30,6 +30,7 @@ Remotes: `origin` is lunelson/herdr-app, `upstream` is herdrdev/herdr-app. Every
 | `feat(macos): sign local fork builds with Herdr Local Dev certificate`: `scripts/install-macos` signs with the `Herdr Local Dev` identity (falling back to `-`), keeping macOS TCC permissions stable across rebuilds. Paired with the core signing patch in `../herdr-core`. | none (fork-only) | on `fork` only |
 | `fix: keep terminal cell backgrounds inside the grid` | fork only | `EXTEND_CELL_BACKGROUNDS` in `src/terminal.rs` disables alternate-screen edge fills in the margins. Pane headers still follow the program background. |
 | `build(macos): support paired fork installs` | fork only | Pass `--stage /absolute/path/Herdr.app` to `scripts/install-macos` to bundle and sign the packaged binary without Cargo, registration or CLI relinking. |
+| `fix: keep helpers with their new parent after handoff` | fork only | Follow the core fork’s `terminal.reparent` events so the helpers list and `herdr-app ls` update immediately. |
 
 Update this table when a patch is added, lands upstream, or is dropped.
 

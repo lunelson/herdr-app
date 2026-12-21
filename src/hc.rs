@@ -168,7 +168,7 @@ impl EventLines {
         let at = self.terminals.iter().position(|t| &t["address"] == address);
         let whole = match kind {
             "created" | "restarted" => Some(data),
-            "labels" => data.get("record"),
+            "labels" | "parent" => data.get("record"),
             _ => None,
         };
         if let Some(record) = whole {
@@ -176,7 +176,7 @@ impl EventLines {
                 Some(i) => {
                     let prev = &self.terminals[i];
                     let mut record = record.clone();
-                    if kind == "labels"
+                    if matches!(kind, "labels" | "parent")
                         && status_word(&prev["status"]) == status_word(&record["status"])
                         && let Some(since) = agent_since(prev)
                     {
@@ -216,6 +216,7 @@ impl EventLines {
             "turn" => set(&["turn"]),
             "title" => set(&["title"]),
             "labels" => set(&["labels"]),
+            "parent" => set(&["parent"]),
             "keep" => set(&["keep"]),
             "size" => set(&["cols", "rows"]),
             "foreground" => t["foreground"] = data.clone(),
@@ -739,6 +740,35 @@ mod tests {
         assert!(got.terminals && got.docs, "missed: everything again");
         assert_eq!(addresses(&lines), ["t9"]);
         assert!(lines.push(format!("{}\n", json!({"method": "event", "params": {"seq": 21, "type": "doc"}})).as_bytes()).docs);
+    }
+
+    #[test]
+    fn reparent_moves_a_live_helper_to_its_successor() {
+        let mut lines = EventLines::new(&json!({"terminals": [
+            {"address": "t1", "state": "live"},
+            {"address": "t2", "state": "live", "parent": "t1"},
+            {"address": "t3", "state": "live"}
+        ]}));
+        let event = json!({"method": "event", "params": {
+            "seq": 1, "type": "parent", "terminal": "t2", "data": {"parent": "t3"}
+        }});
+        assert!(lines.push(format!("{event}\n").as_bytes()).terminals);
+        assert!(lines.apply(&json!({"type": "removed", "terminal": "t1"})));
+        let live = lines.live();
+        assert_eq!(live["terminals"][0]["address"], "t2");
+        assert_eq!(live["terminals"][0]["parent"], "t3");
+    }
+
+    #[test]
+    fn reparent_can_introduce_a_helper_with_its_record() {
+        let mut lines = EventLines::new(&json!({"terminals": []}));
+        let record = json!({"address": "t2", "state": "live", "parent": "t3", "status": {"state": "working"}});
+        let event = json!({"type": "parent", "terminal": "t2", "data": {"parent": "t3", "record": record}});
+        assert!(lines.apply(&event));
+        assert_eq!(lines.live()["terminals"][0], record);
+        lines.terminals[0][AGENT_SINCE] = 123.into();
+        assert!(lines.apply(&event));
+        assert_eq!(agent_since(&lines.terminals[0]), Some(123));
     }
 
     #[test]
