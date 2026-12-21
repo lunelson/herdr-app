@@ -14,7 +14,7 @@ While on the fork, don't keep an official copy of the app on the machine. Both c
 
 ## Branches
 
-- `fork`: the latest upstream release tag plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto a release tag (`v*`) by naming it explicitly, never onto `upstream/master`, so every build sits on code upstream released. Until the first release after v0.1.21 it still sits on an untagged `upstream/master` commit (`v0.1.21-20-g3b155aa`). The primary Mac builds it for both Macs. Never open a PR from it.
+- `fork`: the latest upstream release tag plus the patches below and this file, each its own commit. It tracks `origin/fork` on lunelson/herdr-app; it is rebased onto a release tag (`v*`) by naming it explicitly, never onto `upstream/master`, so every build sits on code upstream released. For the 2026-12-21 build we took all of upstream through `v0.1.21-22-gf68344d`. Return to release tags with the first release after v0.1.21. The primary Mac builds it for both Macs. Never open a PR from it.
 - PR branches (e.g. `fix/display-palette`): cut from `upstream/master`, carrying one patch each. Upstream work happens on branches like these, never on `fork`.
 - `master`: tracks upstream; keep it untouched.
 
