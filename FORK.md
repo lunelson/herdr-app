@@ -28,6 +28,7 @@ Remotes: `origin` is lunelson/herdr-app, `upstream` is herdrdev/herdr-app. Every
 | `feat: layout blocks can fit their content with size {"fit": true}`: a third layout size, so a block in a row (column) takes its content's width (height); used by herdr-mods' `ln-main` tab bar. App only. | none yet; it grows the app's core (layout documents), so it needs Can's go before a PR (`AGENTS.md`) | on `fork` only |
 | `feat: toggle connected machines visibility in sidebar and picker`: a server-icon toggle in the `Spaces` header flips persisted `shared("machines.hidden")`, hiding remote machines from `spaces` (and its fallback git polling), `agents` (and `agent.next`/`prev`), `picker`, and `workspace-status`. App mods only. | none yet | on `fork` only |
 | `feat(macos): sign local fork builds with Herdr Local Dev certificate`: `scripts/install-macos` signs with the `Herdr Local Dev` identity (falling back to `-`), keeping macOS TCC permissions stable across rebuilds. Paired with the core signing patch in `../herdr-core`. | none (fork-only) | on `fork` only |
+| `fix: keep terminal cell backgrounds inside the grid` | fork only | `EXTEND_CELL_BACKGROUNDS` in `src/terminal.rs` disables alternate-screen edge fills in the margins. Pane headers still follow the program background. |
 | `build(macos): support paired fork installs` | fork only | Pass `--stage /absolute/path/Herdr.app` to `scripts/install-macos` to bundle and sign the packaged binary without Cargo, registration or CLI relinking. |
 
 Update this table when a patch is added, lands upstream, or is dropped.
